@@ -35,8 +35,12 @@
 - [results/rest-known.json](results/rest-known.json) — gallery-benchmark-1796739388194.json
 - [results/initial-compatibility-failure.json](results/initial-compatibility-failure.json) — gallery-benchmark-1796739157663.json
 
-## 已确认结论
+## 实验当时的结论
 
 采用 GraphQL createCommitOnBranch 直接提交，支持多文件原子提交和 expectedHeadOid 版本检查；利用已知 HEAD 减少一次查询。日常操作可乐观更新、显示保存状态，确认 GitHub 成功后才认定保存成功。失败保留修改，超时先确认提交结果，防止重复提交。每天至多几次操作，现有体验已可接受，研究者认为不值得引入 Queues、Workflows 或其他异步设施。
 
 本轮只验证单文件小规模写入，未测试多文件、较大数据、私有正式仓库、并发冲突、长期可用性或缓存。60 次短时连续成功不能证明长期成功率。正式业务代码与数据模型尚未确定，不把本实验的实现当作正式存储模块。
+
+## 后续选型（2026-12-09）
+
+研究者重新明确需求：重视长期历史、独立备份与迁移、误修改保护、差异查看和 AI 高风险修改前审核，不要求 Git 式分支合并或逐次永久历史。直接 GitHub 写入虽已验证可行，但没有必要将数据库的查询、事务及约束能力重新实现。现已改用 D1 为唯一权威数据源，GitHub 仅保存低噪音 JSON 业务快照；通过 Gallery Worker 导出、Admin Worker 的 Access 保护入口与 GitHub Actions 定期或手动备份。高风险修改前确认备份成功。当前要求见[架构总纲](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md)及[协作入口](../../../AGENTS.md)。原实验方法、源码和结果保持不变，新备份及恢复机制尚未实现或验证。
