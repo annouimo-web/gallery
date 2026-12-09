@@ -1,5 +1,5 @@
 // 陈列室的核心业务对象。这里只表达业务认识，不绑定 D1 表、API 或页面。
-// 当前为研究中的模型；经历结束事实及日期的具体表示尚未定稿。
+// 当前为研究中的模型；日期统一使用日期时间，具体存储格式随实现确定。
 
 /** 作品类型由后端维护，前端读取；不限定为图书、教材、动画。 */
 export interface WorkType {
@@ -24,8 +24,8 @@ export interface ProgressScale {
 export interface Experience {
     id: string;
     workId: string;
-    startedAt: string | null; // 历史开始日期可能未知；日期精度待定。
-    endedAt: string | null;   // 当前草稿：null 表示尚未结束。
+    startedAt: string | null; // 历史开始日期可能未知。
+    completedAt: string | null; // 仅在明确完成时记录；null 表示未完成。
     progressScale: ProgressScale | null; // 每段经历采用一种计量方式；可不记录中间进度。
 }
 
@@ -33,7 +33,7 @@ export interface Experience {
 export interface ProgressRecord {
     id: string;
     experienceId: string;
-    occurredAt: string | null;
+    occurredAt: string | null; // 日常自动取当前时间；历史日期确实未知时保留 null。
     progress: number; // 可为小数；单位和总量来自所属经历，不逐条复制。
 }
 

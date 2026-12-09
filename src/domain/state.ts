@@ -10,7 +10,7 @@ export function hasExperience(
     return experiences.some(experience => experience.workId === workId);
 }
 
-/** 结束与否只取决于该段经历的结束事实，不取决于进度或闲置时间。 */
-export function isEnded(experience: Experience): boolean {
-    return experience.endedAt !== null;
+/** 完成只取决于明确的完成记录，不取决于进度、闲置时间或清单。 */
+export function isCompleted(experience: Experience): boolean {
+    return experience.completedAt !== null;
 }
