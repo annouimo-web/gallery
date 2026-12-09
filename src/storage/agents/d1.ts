@@ -147,6 +147,41 @@ export class D1Storage {
         result.forEach(check);
     }
 
+    /** 日常读取仅查询相应页面的事实，不使用完整备份快照。 */
+    async readManagement(scope: "home" | "work" | "library" | "collection", id = "") {
+        const focused = scope === "home" || scope === "work";
+        const where = scope === "home" ? "id IN (SELECT work_id FROM home_items)" : scope === "work" ? "id = ?1" : "1";
+        const args = scope === "work" ? [id] : [];
+        const selected = "SELECT id FROM works WHERE " + where;
+        const [types, works, experiences, records, home, collections] = await this.db.batch<unknown>([
+            this.statement("SELECT id,name FROM work_types ORDER BY id"),
+            this.statement("SELECT * FROM works WHERE " + where + " ORDER BY id", ...args),
+            this.statement("SELECT * FROM experiences WHERE work_id IN (" + selected + ")", ...args),
+            focused
+                ? this.statement("SELECT * FROM progress_records WHERE experience_id IN (SELECT id FROM experiences WHERE work_id IN (" + selected + "))", ...args)
+                : this.statement("SELECT * FROM progress_records WHERE 0"),
+            focused
+                ? this.statement("SELECT work_id FROM home_items WHERE work_id IN (" + selected + ") ORDER BY position", ...args)
+                : this.statement("SELECT work_id FROM home_items WHERE 0"),
+            scope === "collection"
+                ? this.statement("SELECT * FROM collections WHERE id = ?", id)
+                : this.statement("SELECT * FROM collections WHERE 0"),
+        ]);
+        return {
+            workTypes: rows(types as Result<WorkType>),
+            works: rows(works as Result<WorkRow>).map(work),
+            experiences: rows(experiences as Result<ExperienceRow>).map(experience),
+            progressRecords: rows(records as Result<ProgressRow>).map(progress),
+            home: { workIds: rows(home as Result<{work_id: string}>).map(item => item.work_id) },
+            collections: rows(collections as Result<CollectionRow>).map(collection),
+        };
+    }
+
+    async listCollectionSummaries() {
+        return (await this.select<Omit<CollectionRow, "content">>("SELECT id,name,archived FROM collections ORDER BY id"))
+            .map(c => ({ id: c.id, name: c.name, archived: c.archived === 1 }));
+    }
+
     async readSnapshot(): Promise<{ revision: number; snapshot: Snapshot }> {
         const [revision, types, works, experiences, records, home, collections] = await this.db.batch<unknown>([
             this.statement("SELECT revision FROM gallery_revision WHERE singleton = 1"),

@@ -25,6 +25,11 @@ export class GalleryPublic extends WorkerEntrypoint<GalleryEnv> {
 
 /** Bind from the authenticated Website Admin Worker only. */
 export class GalleryAdmin extends WorkerEntrypoint<GalleryEnv> {
+    getHomeView() { return createGalleryStorage(this.env.DB).getHomeView(); }
+    getWorkView(id: string) { return createGalleryStorage(this.env.DB).getWorkView(id); }
+    getLibraryView() { return createGalleryStorage(this.env.DB).getLibraryView(); }
+    getCollectionView(id: string) { return createGalleryStorage(this.env.DB).getCollectionView(id); }
+    listCollectionSummaries() { return createGalleryStorage(this.env.DB).listCollectionSummaries(); }
     getOverview() { return createGalleryStorage(this.env.DB).getOverview(); }
     listWorkTypes() { return createGalleryStorage(this.env.DB).listWorkTypes(); }
     listWorks() { return createGalleryStorage(this.env.DB).listWorks(); }
