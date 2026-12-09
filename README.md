@@ -4,8 +4,9 @@ Annouimo 陈列室的独立业务后端。公开展示与私人管理前端归 [
 
 ## 当前主线
 
-重新研究数据模型和核心业务规则，以 D1 为唯一权威数据源，使用 GitHub 保存完整业务数据的 JSON 快照。Gallery Worker 统一直接备份，日常读写与备份分离。AI 集中维护采用受限脚本，由人提交和确认，执行前自动备份。具体业务模型、导入导出及脚本机制待定。本分支从干净的代码树开始，尚未建设正式后端、接口或迁移程序。旧业务设计待研究者逐项讨论，不直接继承。
+重新研究数据模型和核心业务规则，以 D1 为唯一权威数据源，使用 GitHub 保存完整业务数据的 JSON 快照。Gallery Worker 统一直接备份，日常读写与备份分离。AI 集中维护采用受限脚本，由人提交和确认，执行前自动备份。已开始以核心业务代码记录共识；当前继续研究经历结束事实、进度及日期表达。尚未建设正式后端、接口或迁移程序，导入导出及脚本机制待定。
 
+- [核心业务模型](src/domain/model.ts) · [状态推导](src/domain/state.ts) · [业务设计](docs/design.md)
 - [组织级架构](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md) · [协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)
 - [GitHub 写入性能实验（历史探索）](docs/agents/github-storage-benchmark/README.md)：验证直接写入的可行性，后续选型已改为 D1 权威存储，复用直接写入能力进行 GitHub 备份。
 - [旧实现归档](https://github.com/annouimo-web/gallery/tree/eb2d8862c0d339a9902c7cb9c734740305ec756c)：仅用于按需查阅和迁移，旧 Worker 和 D1 在完成迁移前保留。
