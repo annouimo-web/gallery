@@ -6,7 +6,7 @@ import { evidence, type Evidence } from "./agents/dates.ts";
 import { parseExport, parseRules, types, type LegacyLog, type LegacyWork, type Rules } from "./agents/input.ts";
 
 type Issue = { severity: "review" | "blocking"; code: string; workId?: string; round?: number; logId?: string; detail?: unknown };
-type Trace = { id: string; workId: string; seq: number; round: number; decisions: string[]; experienceId?: string; progressId?: string };
+type Trace = { id: string; workId: string; seq: number; round: number; targetRound?: number; decisions: string[]; experienceId?: string; progressId?: string };
 type Confirmation = NonNullable<Rules["confirmations"]>[number];
 type Draft = { rounds: number[]; experiences: Experience[]; records: ProgressRecord[]; expectedLatest: { round:number; experienceId:string; expected:number|null; actual:number|null }[] };
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
@@ -45,6 +45,21 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
     }
     for (const id of rules.uncertainUnits ?? []) if (!workIds.has(id)) add("unmatched-unit-review", {workId:id}, "blocking");
     for (const id of Object.keys(rules.dates ?? {})) if (!sourceLogIds.has(id)) add("unmatched-date-rule", {logId:id}, "blocking");
+    const splitByWork = new Map<string, LegacyLog[]>();
+    const ignoredProgress = new Set<string>();
+    for (const [logId, reason] of Object.entries(rules.splitBefore ?? {})) {
+        const log = allLogs.find(item => item.id === logId);
+        if (!log || !workIds.has(log.work_id)) {
+            add("unmatched-split-rule", {logId,detail:reason}, "blocking");
+            continue;
+        }
+        const entries = splitByWork.get(log.work_id) ?? [];
+        entries.push(log);
+        splitByWork.set(log.work_id, entries);
+    }
+    for (const [logId, reason] of Object.entries(rules.ignoreProgress ?? {})) {
+        if (!sourceLogIds.has(logId)) add("unmatched-ignore-progress-rule", {logId,detail:reason}, "blocking");
+    }
     for (const log of allLogs) if (!workIds.has(log.work_id)) {
         trace.get(log.id)!.decisions.push("孤儿日志，仅保留源档");
         add("orphan-log", {workId:log.work_id,logId:log.id}, "blocking");
@@ -52,7 +67,7 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
 
     const drafts: { workId: string; draft: Draft }[] = [];
     for (const original of works) {
-        const history = byWork.get(original.id) ?? [];
+        const history = splitHistory(byWork.get(original.id) ?? [], original.id);
         const workId = original.id;
         const mark = (code: string, detail?: unknown, severity: Issue["severity"] = "review") => add(code, {workId,detail},severity);
         if (original.long_review_url.trim()) mark("long-review-retained-in-source", original.long_review_url);
@@ -88,6 +103,9 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
     }
     if (reading.length !== 2) add("reading-count-changed", {detail:{reading}});
     for (const rule of confirmed.values()) add("unused-confirmation", {workId:rule.workId,round:rule.round,detail:rule.reason}, "blocking");
+    for (const logId of Object.keys(rules.ignoreProgress ?? {})) if (sourceLogIds.has(logId) && !ignoredProgress.has(logId)) {
+        add("unused-ignore-progress-rule", {logId}, "blocking");
+    }
 
     return { snapshot, issues, trace: [...trace.values()], mappings: drafts.map(({workId,draft}) => ({
         workId, rounds:draft.rounds, experienceIds:draft.experiences.map(e => e.id), currentProgress:draft.expectedLatest,
@@ -97,6 +115,28 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
         progressRecords:snapshot.progressRecords.length, visibleWorks:new Set(snapshot.experiences.map(e=>e.workId)).size,
         home:snapshot.home.workIds,
     } };
+
+    // 仅在明确人工指定的末轮切分一次；原始 round 不改写，映射保留目标轮次。
+    function splitHistory(history: LegacyLog[], workId: string): LegacyLog[] {
+        const splits = splitByWork.get(workId);
+        if (!splits?.length) return history;
+        const cut = splits[0];
+        const maxRound = Math.max(...history.map(log => log.round));
+        const before = history.filter(log => log.seq < cut.seq && log.round === cut.round);
+        if (splits.length !== 1 || cut.round !== maxRound || cut.status !== "reading" ||
+            !before.some(isDone) || !Number.isSafeInteger(maxRound + 1)) {
+            add("invalid-split-rule", {workId,logId:cut.id}, "blocking");
+            return history;
+        }
+        const reason = hasOwn(rules.splitBefore, cut.id)!;
+        return history.map(log => {
+            if (log.round !== cut.round || log.seq < cut.seq) return log;
+            const item = trace.get(log.id)!;
+            item.targetRound = maxRound + 1;
+            item.decisions.push("人工确认拆分经历：" + reason);
+            return {...log,round:maxRound + 1};
+        });
+    }
 
     function migrateWork(original: LegacyWork, work: Work, logs: LegacyLog[]): Draft {
         const scope = {workId:work.id};
@@ -152,6 +192,12 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
                 if (log === done) decision(log, "保留本轮最后一次明确完成事实");
                 else if (isDone(log)) decision(log, "同轮较早完成标记保留在源档，仍保留有效进度");
                 if (log.status === "done" && !isDone(log)) add("done-on-progress-only", {...roundScope,logId:log.id});
+                const ignored = hasOwn(rules.ignoreProgress, log.id);
+                if (ignored !== undefined) {
+                    ignoredProgress.add(log.id);
+                    decision(log, "人工确认非实际进度，仅保留源档：" + ignored);
+                    continue;
+                }
                 if (!work.progressScale || log.total_snapshot === 1) {
                     decision(log, "未设置计量或旧二元位置，仅保留源档");
                     continue;

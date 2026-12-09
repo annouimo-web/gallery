@@ -47,6 +47,8 @@ export interface Rules {
     compatibleTotals?: Record<string, number[]>;
     homeWorkIds?: string[];
     keepIncompleteRound?: Record<string, number>;
+    splitBefore?: Record<string, string>; // 原日志 ID -> 人工确认的新经历起点及依据
+    ignoreProgress?: Record<string, string>; // 原日志 ID -> 不代表实际进度的依据
     confirmations?: { workId: string; round: number; progress: number; confirmedAt: string; reason: string }[];
 }
 
@@ -132,6 +134,8 @@ export function parseRules(input: unknown): Rules {
         compatibleTotals: dictionary((v, p) => { array(v, p).forEach(item => positive(item, p)); }),
         homeWorkIds: names,
         keepIncompleteRound: dictionary(positive),
+        splitBefore: dictionary(nonempty),
+        ignoreProgress: dictionary(nonempty),
         confirmations: (v, p) => {
             array(v, p).forEach((item, i) => fields(item, {
                 workId: nonempty, round: positive, progress: numeric, confirmedAt: iso, reason: nonempty,

@@ -195,3 +195,39 @@ test("同轮重复完成保留最后完成事实及中间可靠日期；未知�
     assert.equal(catalog.find(w=>w.id==="finished")?.completed,true);
     assert.equal(catalog.find(w=>w.id==="finished")?.progress,null);
 });
+
+test("人工确认的末轮切分和非真实进度排除不改写原日志，保留明确完成与可靠日期", async t => {
+    const raw = fixture([oldWork("replay"),oldWork("extra")],[
+        oldLog("replay",1,"reading",0),
+        oldLog("replay",2,"done",4),
+        oldLog("replay",3,"paused",4,{event:"status"}),
+        oldLog("replay",4,"reading",4,{event:"status"}),
+        oldLog("replay",5,"reading",1),
+        oldLog("replay",6,"done",12),
+        oldLog("extra",1,"reading",0),
+        oldLog("extra",2,"reading",11),
+        oldLog("extra",3,"done",12,{inferred:1}),
+    ]);
+    const rules = {splitBefore:{"replay-4":"人工确认重看"},ignoreProgress:{
+        "replay-4":"恢复状态沿用旧位置","extra-3":"非实际观看补记",
+    }};
+    const result = migrateHistorical(raw,rules);
+    assert.ok(!result.issues.some(i=>i.severity==="blocking"));
+    assert.equal(result.snapshot.experiences.length,3);
+    assert.ok(result.snapshot.experiences.every(e=>e.completed));
+    const replay = result.snapshot.experiences.filter(e=>e.workId==="replay");
+    assert.deepEqual(replay.map(e=>[e.startedAt,e.completedAt]),[
+        ["2025-01-01T04:00:00.000Z","2025-01-02T04:00:00.000Z"],
+        [null,"2025-01-06T04:00:00.000Z"],
+    ]);
+    assert.deepEqual(result.snapshot.progressRecords.filter(r=>r.experienceId===replay[1].id).map(r=>r.progress),[1,12]);
+    assert.equal(result.trace.find(l=>l.id==="replay-4")?.round,1);
+    assert.equal(result.trace.find(l=>l.id==="replay-4")?.targetRound,2);
+    assert.equal(result.snapshot.progressRecords.find(r=>r.id==="extra-3"),undefined);
+    assert.equal(result.snapshot.experiences.find(e=>e.workId==="extra")?.completedAt,null);
+    assert.ok(migrateHistorical(raw,{splitBefore:{"replay-1":"错误起点"}}).issues.some(i=>i.code==="invalid-split-rule"));
+    assert.ok(migrateHistorical(raw,{ignoreProgress:{"missing":"无记录"}}).issues.some(i=>i.code==="unmatched-ignore-progress-rule"));
+    const db = await database(t);
+    await restoreEmptyDatabase(db,result.snapshot);
+    assert.deepEqual(encodeSnapshot(await createGalleryStorage(db).getOverview()),encodeSnapshot(result.snapshot));
+});
