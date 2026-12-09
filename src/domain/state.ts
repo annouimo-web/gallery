@@ -12,7 +12,7 @@ export function hasExperience(
 
 /** 完成只取决于明确的完成记录，不取决于进度、闲置时间或清单。 */
 export function isCompleted(experience: Experience): boolean {
-    return experience.completedAt !== null;
+    return experience.completed;
 }
 
 /** 开始（含再次开始）是一项操作：新增经历，并将作品加入首页，不改变已有顺序。 */
@@ -25,7 +25,7 @@ export function startExperience(
     if (experiences.some(item => item.id === id))
         throw new Error("经历 ID 已存在");
     return {
-        experience: { id, workId: work.id, startedAt, completedAt: null },
+        experience: { id, workId: work.id, startedAt, completed: false, completedAt: null },
         home: { workIds: home.workIds.includes(work.id) ? [...home.workIds] : [...home.workIds, work.id] },
     };
 }

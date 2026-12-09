@@ -67,14 +67,14 @@ export function summarizePublicWorks(
     return ordered.map(work => {
         const group = byWork.get(work.id)!;
         const latest = newest(group, item => item.startedAt)!;
-        const completed = latest.completedAt !== null;
+        const completed = latest.completed;
         const record = completed || !work.progressScale ? undefined : newest(byExperience.get(latest.id) ?? [], item => item.occurredAt);
         return {
             id: work.id, title: work.title, typeId: work.typeId,
             ...(counts.get(work.title)! > 1 ? { creator: work.creator, releaseYear: work.releaseYear } : {}),
             progress: record && work.progressScale ? { value: record.progress, scale: { unit: work.progressScale.unit, total: work.progressScale.total } } : null,
             completed,
-            previouslyCompleted: group.some(item => item.id !== latest.id && item.completedAt !== null),
+            previouslyCompleted: group.some(item => item.id !== latest.id && item.completed),
         };
     });
 }

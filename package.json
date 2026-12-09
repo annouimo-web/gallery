@@ -1,0 +1,12 @@
+{
+  "name": "annouimo-gallery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test src/domain/*.test.ts src/storage/agents/*.test.ts",
+    "test:domain": "node --test src/domain/*.test.ts"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0"
+  }
+}

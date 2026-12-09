@@ -5,7 +5,7 @@ import { selectPublicWorks, summarizePublicWorks } from "./public.ts";
 
 const work = (id: string): Work => ({ id, title: id, typeId: "book", creator: null, releaseYear: null, progressScale: null });
 const experience = (workId: string, startedAt: string | null, completedAt: string | null = null): Experience =>
-    ({ id: workId + String(startedAt), workId, startedAt, completedAt });
+    ({ id: workId + String(startedAt), workId, startedAt, completed: completedAt !== null, completedAt });
 
 test("按最近开始时间排列，重读仍只出现一次，完成时间不影响顺序", () => {
     const works = ["old", "new", "reread", "private"].map(work);
@@ -44,4 +44,13 @@ test("目录只返回最新经历摘要，不泄露日期、历史记录或仅�
         {id:"a", title:"a", typeId:"book", progress:{value:15,scale:{unit:"章",total:15}}, completed:false, previouslyCompleted:true},
         {id:"b", title:"b", typeId:"book", progress:null, completed:true, previouslyCompleted:false},
     ]);
+});
+
+test("完成日期未知仍公开为已完成；再次开始保留曾完成标记",()=>{
+    const old={...experience("a",null),completed:true};
+    assert.equal(summarizePublicWorks([work("a")],[old],[])[0].completed,true);
+    const next=experience("a","2026-12-09");
+    const row=summarizePublicWorks([work("a")],[old,next],[])[0];
+    assert.equal(row.completed,false);
+    assert.equal(row.previouslyCompleted,true);
 });

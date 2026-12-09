@@ -1,5 +1,5 @@
 // 陈列室的核心业务对象。这里只表达业务认识，不绑定 D1 表、API 或页面。
-// 当前为研究中的模型；日期统一使用日期时间，具体存储格式随实现确定。
+// 日期时间使用 UTC ISO 8601；未知历史日期为 null。
 
 /** 作品类型由后端维护，前端读取；不限定为图书、教材、动画。 */
 export interface WorkType {
@@ -28,7 +28,8 @@ export interface Experience {
     id: string;
     workId: string;
     startedAt: string | null; // 历史开始日期可能未知。
-    completedAt: string | null; // 仅在明确完成时记录；null 表示未完成。
+    completed: boolean; // 完成事实独立于时间：历史完成日期可以未知。
+    completedAt: string | null; // 未完成或完成日期未知时为 null。
 }
 
 /** 每次确认记录当前位置；一次可以跨越多个章节，也可以只读完半章。 */
