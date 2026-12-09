@@ -14,9 +14,10 @@ export interface Work {
     typeId: string;
     creator: string | null; // 作者、导演等创作者，用普通文本表达。
     releaseYear: number | null; // 原著首次出版或作品首次发行的年份。
+    progressScale: ProgressScale | null; // 作品统一计量；null 表示不记录中间进度。
 }
 
-/** 一段经历的进度计量方式，例如 20 章、86 节、24 集或 100 %。 */
+/** 作品的进度计量方式，例如 20 章、86 节、24 集或 100 %。 */
 export interface ProgressScale {
     unit: string;
     total: number | null; // 总量未知时为 null，不使用特殊数值代替。
@@ -28,7 +29,6 @@ export interface Experience {
     workId: string;
     startedAt: string | null; // 历史开始日期可能未知。
     completedAt: string | null; // 仅在明确完成时记录；null 表示未完成。
-    progressScale: ProgressScale | null; // 每段经历采用一种计量方式；可不记录中间进度。
 }
 
 /** 每次确认记录当前位置；一次可以跨越多个章节，也可以只读完半章。 */
@@ -36,7 +36,7 @@ export interface ProgressRecord {
     id: string;
     experienceId: string;
     occurredAt: string | null; // 日常自动取当前时间；历史日期确实未知时保留 null。
-    progress: number; // 可为小数；单位和总量来自所属经历，不逐条复制。
+    progress: number; // 可为小数；单位和总量来自所属作品，不逐条复制。
 }
 
 /** 管理端唯一首页，由人维护有序作品引用；不改变作品经历。 */
