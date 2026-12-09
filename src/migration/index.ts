@@ -114,9 +114,11 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
             const roundScope = {...scope,round};
             const first = entries.find(l => l.status !== "wish");
             const completions = entries.filter(isDone);
-            const done = completions[0];
+            // One legacy round becomes one experience. Earlier completion flags can be
+            // followed by real progress in that same round; use its final explicit completion.
+            const done = completions.at(-1);
             if (done) {
-                const reopened = entries.filter(l => l.seq > done.seq && l.status === "reading");
+                const reopened = entries.filter(l => l.seq > completions[0].seq && l.status === "reading");
                 if (reopened.length) add("reading-after-completion-in-same-round", {...roundScope,detail:reopened.map(l => l.id)});
             }
             const id = "legacy-" + stableId(work.id, round);
@@ -147,7 +149,8 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
                 const entry = trace.get(log.id)!;
                 entry.experienceId = id;
                 if (log === first) decision(log, "建立经历");
-                if (log === done) decision(log, "保留明确完成事实");
+                if (log === done) decision(log, "保留本轮最后一次明确完成事实");
+                else if (isDone(log)) decision(log, "同轮较早完成标记保留在源档，仍保留有效进度");
                 if (log.status === "done" && !isDone(log)) add("done-on-progress-only", {...roundScope,logId:log.id});
                 if (!work.progressScale || log.total_snapshot === 1) {
                     decision(log, "未设置计量或旧二元位置，仅保留源档");
@@ -231,9 +234,16 @@ export function migrateHistorical(raw: unknown, externalRules: unknown = {}) {
             const actual = latest();
             const verified = confirmation?.progress ?? expected;
             result.expectedLatest.push({round,experienceId:id,expected:verified,actual});
-            if (actual !== verified) add("latest-progress-disagrees-with-seq", {...roundScope,detail:{
-                expected:verified,actual,completed:experience.completed,records:records.map(item=>item.record),
-            }}, "blocking");
+            if (actual !== verified) {
+                // Completed experiences do not expose an active progress value. Keep the
+                // terminal position even when its historical date is unknown; do not invent
+                // a date merely to make it sort last. Unfinished progress must still match.
+                const completedUnknownTerminal = experience.completed && !confirmation &&
+                    records.at(-1)?.record.occurredAt === null;
+                add("latest-progress-disagrees-with-seq", {...roundScope,detail:{
+                    expected:verified,actual,completed:experience.completed,records:records.map(item=>item.record),
+                }}, completedUnknownTerminal ? "review" : "blocking");
+            }
             result.records.push(...records.map(item => item.record));
         }
         return result;

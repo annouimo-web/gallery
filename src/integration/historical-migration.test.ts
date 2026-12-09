@@ -160,3 +160,38 @@ test("只读源查询保留三表内容和 schema，返回单个完整 JSON 对�
         assert.equal(migrateHistorical(data).snapshot.experiences[0].completed,true);
     } finally { db.close(); }
 });
+
+test("同轮重复完成保留最后完成事实及中间可靠日期；未知末次进度仅在已完成时降为审核", async t => {
+    const raw = fixture([oldWork("reopened"),oldWork("finished"),oldWork("unfinished")],[
+        oldLog("reopened",1,"reading",0),
+        oldLog("reopened",2,"done",4),
+        oldLog("reopened",3,"paused",4),
+        oldLog("reopened",4,"reading",4),
+        oldLog("reopened",5,"reading",1),
+        oldLog("reopened",6,"reading",8),
+        oldLog("reopened",7,"done",12),
+        oldLog("finished",1,"reading",0),
+        oldLog("finished",2,"reading",11),
+        oldLog("finished",3,"done",12,{inferred:1}),
+        oldLog("unfinished",1,"reading",0),
+        oldLog("unfinished",2,"reading",4),
+        oldLog("unfinished",3,"paused",5,{inferred:1}),
+    ]);
+    const {snapshot,issues,trace} = migrateHistorical(raw);
+    const reopened = snapshot.experiences.find(e=>e.workId==="reopened")!;
+    assert.equal(reopened.completedAt,"2025-01-07T04:00:00.000Z");
+    assert.equal(snapshot.experiences.filter(e=>e.workId==="reopened").length,1);
+    assert.equal(snapshot.progressRecords.find(r=>r.id==="reopened-5")?.occurredAt,"2025-01-05T04:00:00.000Z");
+    assert.ok(trace.find(r=>r.id==="reopened-2")?.decisions.some(d=>d.includes("较早完成")));
+    assert.ok(issues.some(i=>i.code==="repeated-completion"&&i.workId==="reopened"));
+    assert.ok(issues.some(i=>i.code==="reading-after-completion-in-same-round"&&i.workId==="reopened"));
+    assert.ok(issues.some(i=>i.code==="latest-progress-disagrees-with-seq"&&i.workId==="finished"&&i.severity==="review"));
+    assert.ok(issues.some(i=>i.code==="latest-progress-disagrees-with-seq"&&i.workId==="unfinished"&&i.severity==="blocking"));
+    assert.equal(snapshot.progressRecords.find(r=>r.id==="finished-3")?.occurredAt,null);
+    assert.equal(snapshot.progressRecords.find(r=>r.id==="finished-3")?.progress,12);
+    const db = await database(t);
+    await restoreEmptyDatabase(db,snapshot);
+    const catalog = (await createGalleryStorage(db).getPublicCatalog()).works;
+    assert.equal(catalog.find(w=>w.id==="finished")?.completed,true);
+    assert.equal(catalog.find(w=>w.id==="finished")?.progress,null);
+});
