@@ -59,7 +59,7 @@ export class D1Storage {
         return r ? work(r) : null;
     }
     async listExperiences(workId: string) {
-        return (await this.select<ExperienceRow>("SELECT * FROM experiences WHERE work_id = ? ORDER BY started_at DESC, id ASC", workId)).map(experience);
+        return (await this.select<ExperienceRow>("SELECT * FROM experiences e WHERE work_id = ? ORDER BY COALESCE(started_at, (SELECT MIN(occurred_at) FROM progress_records WHERE experience_id=e.id), completed_at) DESC, id ASC", workId)).map(experience);
     }
     async getExperience(id: string) {
         const r = (await this.select<ExperienceRow>("SELECT * FROM experiences WHERE id = ?", id))[0];

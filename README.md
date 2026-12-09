@@ -4,8 +4,9 @@ Annouimo 陈列室的独立业务后端。公开展示与私人管理前端归 [
 
 ## 当前主线
 
-新后端在 `dev` 实现日常业务存储、分离的 Worker Service Bindings、原子备份与隔离恢复，以及人工审核的 JSON 修改方案。D1 是权威数据源，GitHub 保存完整业务快照。旧版生产系统继续运行，Website 接入、真实备份仓库验收与历史迁移另行进行。
+新后端在 `dev` 实现日常业务存储、分离的 Worker Service Bindings、原子备份与隔离恢复，以及人工审核的 JSON 修改方案。D1 是权威数据源，GitHub 保存完整业务快照。Website 已完成隔离联调；旧版生产系统继续运行。历史迁移程序已可生成隔离候选，待人工验收、真实备份验证及后续切换。
 
+- [历史迁移程序与隔离验收](docs/agents/historical-migration-delivery.md)
 - [核心业务模型](src/domain/model.ts) · [数据库结构](migrations/0001_initial.sql) · [高层存储操作](src/storage/index.ts) · [公开范围](src/domain/public.ts) · [业务设计](docs/design.md)
 - [备份契约](src/backup/model.ts) · [修改方案契约](src/maintenance/model.ts) · [本阶段实现交接](docs/agents/backend-handoff.md)
 - [验收、Website 接入与历史迁移待讨论项](docs/agents/backend-delivery.md) · [Worker 入口](src/worker.ts)

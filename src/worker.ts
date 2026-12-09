@@ -4,7 +4,6 @@ import { GitHubBackup } from "./backup/agents/github.ts";
 import type { Collection, Home, Work, WorkType } from "./domain/model.ts";
 import { createMaintenance } from "./maintenance/index.ts";
 import type { ChangePlan } from "./maintenance/model.ts";
-import { D1Storage } from "./storage/agents/d1.ts";
 import { createGalleryStorage } from "./storage/index.ts";
 
 interface GalleryEnv {
@@ -26,7 +25,7 @@ export class GalleryPublic extends WorkerEntrypoint<GalleryEnv> {
 
 /** Bind from the authenticated Website Admin Worker only. */
 export class GalleryAdmin extends WorkerEntrypoint<GalleryEnv> {
-    async getOverview() { return (await new D1Storage(this.env.DB).readSnapshot()).snapshot; }
+    getOverview() { return createGalleryStorage(this.env.DB).getOverview(); }
     listWorkTypes() { return createGalleryStorage(this.env.DB).listWorkTypes(); }
     listWorks() { return createGalleryStorage(this.env.DB).listWorks(); }
     getWork(id: string) { return createGalleryStorage(this.env.DB).getWork(id); }

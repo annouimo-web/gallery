@@ -51,16 +51,6 @@ npm run restore:local -- /path/to/checked-out-snapshot /path/to/new-local-d1
 
 D1 新迁移为六张业务表添加修订号触发器。维护在 D1 批事务内校验同一修订号，推迟外键检查到提交时，逐行应用差异。唯一名称交换和经历转移使用事务内临时值。GitHub 提交通过 `expectedHeadOid` 比较并更新绑定分支。D1 与 GitHub 分别提交，结果必须按上表处理。Cloudflare 的批事务与延迟外键语义见官方文档。[D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) · [D1 外键](https://developers.cloudflare.com/d1/sql-api/foreign-keys/#defer-foreign-key-constraints) · [Worker RPC](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/)
 
-## 历史迁移待讨论
+## 历史迁移
 
-已只读核对固定提交 `eb2d8862c0d339a9902c7cb9c734740305ec756c` 的旧 schema、日期规则、状态派生和合成夹具。旧夹具包含未接触、进行中、已完成、搁置、重读及单条完成日志。夹具不代表线上数据分布。[旧 schema](https://github.com/annouimo-web/gallery/tree/eb2d8862c0d339a9902c7cb9c734740305ec756c/migrations) · [旧夹具](https://github.com/annouimo-web/gallery/blob/eb2d8862c0d339a9902c7cb9c734740305ec756c/test/fixtures/seed.sql)
-
-| 旧字段或情况 | 映射和待核查事项 |
-| --- | --- |
-| `works.id`、`legacy_id`、`deleted_at` | 保留当前稳定的字符串作品 ID。核查数字旧 ID 的对应关系、重复及软删除记录是否纳入。经历可按旧 `work_id` 与 `round` 建立稳定映射，进度优先保留有效的旧日志 ID。 |
-| `type`、`total_progress`、`total_snapshot` | 类型名称归并到作品类型。旧表只记录总量，无法仅由数字判定单位或分辨总量 1 是实际计量还是二元占位。特别核查同一作品不同轮次单位不一致、总量变化及超出新范围的记录。 |
-| `logs.round`、`seq`、`event`、`status` | 按作品与轮次重建经历事实，以日志顺序区分事实。核查仅有完成事件、状态日志携带进度、推断日志和多段未完成经历。遇到同一作品重叠未完成经历，记录供人工决定。旧搁置、弃读不会成为新状态，首页顺序另行确认。 |
-| `logged_at`、`logged_on`、`inferred`、`date_precision`、`sort_rank` | 核实可靠的时间戳与仅知日的记录。仅知日采用当地正午，旧站使用 `Asia/Shanghai`，可靠性未知则保留 `null`。旧展示排序或推断时间不当作日期证据。已知完成事实即使日期未知也保留。 |
-| `short_review`、`long_review_url` | 旧短评已确认不导入新业务模型，须留在原始备份。旧长评先清点实际链接和文章，确认 Writing 或其他归档去向。 |
-
-本次只验证新格式的隔离恢复。历史数据转换需要获准的脱敏样本或隔离副本及上述决策。
+最新已确认规则、CLI 和隔离验收记录见 [历史迁移交付](historical-migration-delivery.md)。真实数据和逐条异常另行私下交付。

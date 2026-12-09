@@ -1,5 +1,6 @@
 import { entities, fields } from "../domain/agents/validation.ts";
 import type { Collection, Experience, Home, ProgressRecord, Work, WorkType } from "../domain/model.ts";
+import { compareProgress, experienceTimeline } from "../domain/timeline.ts";
 import { summarizePublicWorks } from "../domain/public.ts";
 import { startExperience } from "../domain/state.ts";
 import { D1Storage, type Database } from "./agents/d1.ts";
@@ -23,6 +24,14 @@ export function createGalleryStorage(db: Database) {
     };
 
     return {
+        async getOverview() {
+            const { snapshot } = await store.readSnapshot();
+            return {
+                ...snapshot,
+                experiences: experienceTimeline(snapshot.experiences, snapshot.progressRecords).ordered,
+                progressRecords: [...snapshot.progressRecords].sort(compareProgress),
+            };
+        },
         listWorkTypes: () => store.listWorkTypes(),
         listWorks: () => store.listWorks(),
         getWork: (workId: string) => store.getWork(workId),

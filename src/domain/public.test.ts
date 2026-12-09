@@ -19,7 +19,7 @@ test("按最近开始时间排列，重读仍只出现一次，完成时间不�
     assert.deepEqual(works.map(w => w.id), ["old", "new", "reread", "private"]);
 });
 
-test("未知开始日期置后，同一时间稳定排序；未知日期不覆盖已知日期", () => {
+test("未知开始回退到可靠完成日期，日期相同时稳定排序", () => {
     const works = ["z", "b", "a", "unknown"].map(work);
     const experiences = [
         experience("z", "2025-01-01T00:00:00Z"),
@@ -28,7 +28,7 @@ test("未知开始日期置后，同一时间稳定排序；未知日期不覆�
         experience("a", null),
         experience("unknown", null, "2026-12-09T00:00:00Z"),
     ];
-    assert.deepEqual(selectPublicWorks(works, experiences).map(w => w.id), ["a", "b", "z", "unknown"]);
+    assert.deepEqual(selectPublicWorks(works, experiences).map(w => w.id), ["unknown", "a", "b", "z"]);
 });
 
 test("目录只返回最新经历摘要，不泄露日期、历史记录或仅收录作品", () => {
@@ -53,4 +53,24 @@ test("完成日期未知仍公开为已完成；再次开始保留曾完成标�
     const row=summarizePublicWorks([work("a")],[old,next],[])[0];
     assert.equal(row.completed,false);
     assert.equal(row.previouslyCompleted,true);
+});
+
+test("未知开始先使用最早可靠进度，整个目录与最近经历一致", () => {
+    const prior = experience("a", "2025-01-05", "2025-02-01");
+    const active = experience("a", null);
+    const older = experience("b", null, "2025-01-20");
+    const undated = experience("z", null);
+    const parts = [{...work("a"), progressScale: {unit:"章", total:12}}, work("b"), work("z")];
+    const records = [
+        {id:"p2", experienceId:active.id, occurredAt:"2025-04-01", progress:7},
+        {id:"p0", experienceId:active.id, occurredAt:null, progress:1},
+        {id:"p1", experienceId:active.id, occurredAt:"2025-03-01", progress:2},
+    ];
+    const catalog = summarizePublicWorks(parts, [prior, older, active, undated], records);
+    assert.deepEqual(catalog.map(w => w.id), ["a", "b", "z"]);
+    assert.deepEqual(catalog[0].progress, {value:7,scale:{unit:"章",total:12}});
+    assert.equal(catalog[0].previouslyCompleted, true);
+    assert.equal(active.startedAt, null);
+    const dated = {...active, startedAt:"2025-01-02"};
+    assert.deepEqual(summarizePublicWorks(parts, [prior, older, dated, undated], records).map(w => w.id), ["b", "a", "z"]);
 });
