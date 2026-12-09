@@ -39,7 +39,7 @@ export interface ProgressRecord {
     progress: number; // 可为小数；单位和总量来自所属经历，不逐条复制。
 }
 
-/** 清单独立组织作品，可同时收录同一作品，不改变经历。 */
+/** 私人清单独立组织作品；同一作品可加入多个清单，不改变经历或公开范围。 */
 export interface Collection {
     id: string;
     name: string;
