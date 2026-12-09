@@ -26,16 +26,26 @@ export function createGalleryStorage(db: Database) {
         listCollections: () => store.listCollections(),
 
         // 收录与开始分开；作品计量方式在收录时确定。
-        createWorkType: (type: WorkType) => store.createWorkType(type),
-        createWork: (work: Work) => {
+        async createWorkType(input: Omit<WorkType, "id">): Promise<WorkType> {
+            const type = { ...input, id: id() };
+            await store.createWorkType(type);
+            return type;
+        },
+        async createWork(input: Omit<Work, "id">): Promise<Work> {
+            const work = { ...input, id: id() };
             if (work.progressScale) {
                 const { unit, total } = work.progressScale;
                 if (!unit.trim() || (total !== null && (!Number.isFinite(total) || total <= 0)) ||
                     (unit === "%" && total !== 100)) throw new Error("计量方式无效");
             }
-            return store.createWork(work);
+            await store.createWork(work);
+            return work;
         },
-        createCollection: (collection: Collection) => store.createCollection(collection),
+        async createCollection(input: Omit<Collection, "id">): Promise<Collection> {
+            const collection = { ...input, id: id() };
+            await store.createCollection(collection);
+            return collection;
+        },
         updateCollection: (collection: Collection) => store.updateCollection(collection),
 
         // 开始和加入首页是一个不可分割的业务操作。

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 import { createGalleryStorage } from "../index.ts";
+import { D1Storage } from "./d1.ts";
 import type { Work } from "../../domain/model.ts";
 
 const schema=await readFile(new URL("../../../migrations/0001_initial.sql",import.meta.url),"utf8");
@@ -16,11 +17,13 @@ async function fixture(t: {after(fn:()=>Promise<void>):void}) {
     const statements=schema.replace(/^--.*$/gm,"").split(";").map(s=>s.trim()).filter(Boolean);
     await db.batch(statements.map(sql=>db.prepare(sql)));
     const store=createGalleryStorage(db);
-    await store.createWorkType({id:"book",name:"图书"});
+    // 固定 ID 模拟历史数据；日常新增通过高层入口生成 UUID。
+    const seed = new D1Storage(db);
+    await seed.createWorkType({id:"book",name:"图书"});
     const work=(id:string):Work=>({id,title:id,typeId:"book",creator:null,releaseYear:null,progressScale:{unit:"章",total:15}});
-    await store.createWork(work("a"));
-    await store.createWork({...work("b"),progressScale:null});
-    await store.createWork({...work("c"),progressScale:{unit:"集",total:null}});
+    await seed.createWork(work("a"));
+    await seed.createWork({...work("b"),progressScale:null});
+    await seed.createWork({...work("c"),progressScale:{unit:"集",total:null}});
     return {db,store};
 }
 
@@ -77,8 +80,8 @@ test("数值进度、精确撤销、完成与重新开始，公开范围不泄�
     const earlier=await store.recordProgress(e.id,2);
     assert.ok(earlier);
     assert.equal((await store.listProgress(e.id))[0].progress,2);
-    await store.createCollection({id:"private",name:"私人清单",content:"{{work:b}}",archived:false});
-    await store.updateCollection({id:"private",name:"私人清单",content:"{{work:b}}",archived:true});
+    const collection = await store.createCollection({name:"私人清单",content:"{{work:b}}",archived:false});
+    await store.updateCollection({...collection,archived:true});
     assert.equal((await store.listCollections())[0].archived,true);
     assert.deepEqual((await store.getPublicCatalog()).works,[{id:"a",title:"a",typeId:"book",progress:{value:2,scale:{unit:"章",total:15}},completed:false,previouslyCompleted:false}]);
     await store.completeExperience(e.id);
@@ -92,4 +95,19 @@ test("数值进度、精确撤销、完成与重新开始，公开范围不泄�
     assert.equal((await store.getPublicCatalog()).works[0].previouslyCompleted,true);
     const c=await store.startExperience("c");
     assert.equal((await store.recordProgress(c.id,999))?.progress,999);
+});
+
+test("日常新增由后端统一生成 UUID，历史 ID 仍然有效",async t=>{
+    const {store}=await fixture(t);
+    const type=await store.createWorkType({name:"动画"});
+    const work=await store.createWork({title:"新作品",typeId:type.id,creator:null,releaseYear:null,progressScale:{unit:"集",total:null}});
+    const e=await store.startExperience(work.id);
+    const r=await store.recordProgress(e.id,1);
+    const c=await store.createCollection({name:"新清单",content:"{{work:"+work.id+"}}",archived:false});
+    assert.ok(r);
+    const ids=[type.id,work.id,e.id,r.id,c.id];
+    for(const id of ids) assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    assert.equal(new Set(ids).size,ids.length);
+    assert.deepEqual(await store.getWork(work.id),work);
+    assert.equal((await store.getWork("a"))?.id,"a");
 });
