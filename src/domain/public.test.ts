@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Work, Experience } from "./model.ts";
-import { selectPublicWorks } from "./public.ts";
+import { selectPublicWorks, summarizePublicWorks } from "./public.ts";
 
 const work = (id: string): Work => ({ id, title: id, typeId: "book", creator: null, releaseYear: null });
 const experience = (workId: string, startedAt: string | null, completedAt: string | null = null): Experience =>
@@ -29,4 +29,19 @@ test("未知开始日期置后，同一时间稳定排序；未知日期不覆�
         experience("unknown", null, "2026-12-09T00:00:00Z"),
     ];
     assert.deepEqual(selectPublicWorks(works, experiences).map(w => w.id), ["a", "b", "z", "unknown"]);
+});
+
+test("目录只返回最新经历摘要，不泄露日期、历史记录或仅收录作品", () => {
+    const works = [work("a"), work("private"), work("b")];
+    const old = experience("a", "2024-01-01", "2024-02-01");
+    const latest = {...experience("a", "2026-01-01"), progressScale: { unit: "章", total: 15 }};
+    const done = experience("b", "2025-01-01", "2025-02-01");
+    const rows = summarizePublicWorks(works, [old, latest, done], [
+        {id:"r1", experienceId:latest.id, occurredAt:"2026-01-02", progress:2},
+        {id:"r2", experienceId:latest.id, occurredAt:"2026-01-03", progress:15},
+    ]);
+    assert.deepEqual(rows, [
+        {id:"a", title:"a", typeId:"book", progress:{value:15,scale:{unit:"章",total:15}}, completed:false, previouslyCompleted:true},
+        {id:"b", title:"b", typeId:"book", progress:null, completed:true, previouslyCompleted:false},
+    ]);
 });
