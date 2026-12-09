@@ -1,4 +1,4 @@
-import type { Experience, Home, Work } from "./model";
+import type { Experience, Home, Work } from "./model.ts";
 
 // 状态是对业务事实的解释，不是另外保存的一组字段。
 

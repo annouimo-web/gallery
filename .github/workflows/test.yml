@@ -1,4 +1,4 @@
-name: Gallery database tests
+name: Gallery backend checks
 on:
   push:
     branches: [dev, 'feature/*']
@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm run test:domain
-      - run: npm install --no-audit --no-fund --package-lock=false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
       - run: npm test

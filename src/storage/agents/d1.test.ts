@@ -1,21 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { Miniflare } from "miniflare";
+import { database } from "../../integration/fixture.ts";
 import { createGalleryStorage } from "../index.ts";
 import { D1Storage } from "./d1.ts";
 import type { Work } from "../../domain/model.ts";
 
-const schema=await readFile(new URL("../../../migrations/0001_initial.sql",import.meta.url),"utf8");
 async function fixture(t: {after(fn:()=>Promise<void>):void}) {
-    const mf=new Miniflare({
-        modules:true, script:"export default { fetch() { return new Response('test only'); } }",
-        compatibilityDate:"2026-07-01", d1Databases:{DB:"00000000-0000-4000-8000-000000000001"},
-    });
-    t.after(()=>mf.dispose());
-    const db=await mf.getD1Database("DB");
-    const statements=schema.replace(/^--.*$/gm,"").split(";").map(s=>s.trim()).filter(Boolean);
-    await db.batch(statements.map(sql=>db.prepare(sql)));
+    const db = await database(t);
     const store=createGalleryStorage(db);
     // 固定 ID 模拟历史数据；日常新增通过高层入口生成 UUID。
     const seed = new D1Storage(db);

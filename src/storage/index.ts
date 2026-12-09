@@ -1,3 +1,4 @@
+import { entities, fields } from "../domain/agents/validation.ts";
 import type { Collection, Experience, Home, ProgressRecord, Work, WorkType } from "../domain/model.ts";
 import { summarizePublicWorks } from "../domain/public.ts";
 import { startExperience } from "../domain/state.ts";
@@ -8,6 +9,11 @@ export type { Database } from "./agents/d1.ts";
 /** Gallery 的私人业务入口。这里表达日常操作规则，不暴露 SQL 或数据库句柄。 */
 export function createGalleryStorage(db: Database) {
     const store = new D1Storage(db);
+    const withId = <T extends object>(input: T, shape: Parameters<typeof fields>[1], path: string) => {
+        const { id: idValidator, ...inputShape } = shape;
+        fields(input, inputShape, path);
+        return { ...input, id: id() };
+    };
     const now = () => new Date().toISOString();
     const id = () => crypto.randomUUID();
     const requireWork = async (workId: string) => {
@@ -27,26 +33,24 @@ export function createGalleryStorage(db: Database) {
 
         // 收录与开始分开；作品计量方式在收录时确定。
         async createWorkType(input: Omit<WorkType, "id">): Promise<WorkType> {
-            const type = { ...input, id: id() };
+            const type = withId(input, entities.workTypes, "workType");
             await store.createWorkType(type);
             return type;
         },
         async createWork(input: Omit<Work, "id">): Promise<Work> {
-            const work = { ...input, id: id() };
-            if (work.progressScale) {
-                const { unit, total } = work.progressScale;
-                if (!unit.trim() || (total !== null && (!Number.isFinite(total) || total <= 0)) ||
-                    (unit === "%" && total !== 100)) throw new Error("计量方式无效");
-            }
+            const work = withId(input, entities.works, "work");
             await store.createWork(work);
             return work;
         },
         async createCollection(input: Omit<Collection, "id">): Promise<Collection> {
-            const collection = { ...input, id: id() };
+            const collection = withId(input, entities.collections, "collection");
             await store.createCollection(collection);
             return collection;
         },
-        updateCollection: (collection: Collection) => store.updateCollection(collection),
+        updateCollection(collection: Collection) {
+            fields(collection, entities.collections, "collection");
+            return store.updateCollection(collection);
+        },
 
         // 开始和加入首页是一个不可分割的业务操作。
         async startExperience(workId: string): Promise<Experience> {
@@ -77,7 +81,7 @@ export function createGalleryStorage(db: Database) {
                 throw new Error("记录时间未晚于当前进度，请稍后重试");
             const record = { id: id(), experienceId, occurredAt, progress };
             // 写入时再次验证经历、计量方式与最新记录，避免覆盖并发变化。
-            await store.insertProgress(record, latest?.id ?? null, scale);
+            await store.insertProgress(record, latest ?? null, scale);
             return record;
         },
 

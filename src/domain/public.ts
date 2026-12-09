@@ -1,4 +1,4 @@
-import type { Experience, ProgressRecord, ProgressScale, Work } from "./model";
+import type { Experience, ProgressRecord, ProgressScale, Work } from "./model.ts";
 
 /** 公开列表以作品为单位，按最近一次已知开始经历的时间倒序。
  * 仅收录的作品不公开；记录进度或完成不会改变排列。
