@@ -23,7 +23,22 @@ export function createGalleryStorage(db: Database) {
         return work;
     };
 
+    // 首页和详情保留准确的历史顺序；目录与清单仅需要经历事实。
+    const readManagement = async (scope: "home" | "work" | "library" | "collection", id?: string) => {
+        const data = await store.readManagement(scope, id);
+        return {
+            ...data,
+            experiences: experienceTimeline(data.experiences, data.progressRecords).ordered,
+            progressRecords: data.progressRecords.sort(compareProgress),
+        };
+    };
+
     return {
+        getHomeView: () => readManagement("home"),
+        getWorkView: (id: string) => readManagement("work", id),
+        getLibraryView: () => readManagement("library"),
+        getCollectionView: (id: string) => readManagement("collection", id),
+        listCollectionSummaries: () => store.listCollectionSummaries(),
         async getOverview() {
             const { snapshot } = await store.readSnapshot();
             return {

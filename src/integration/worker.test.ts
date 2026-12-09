@@ -28,6 +28,11 @@ test("构建产物通过真正的 Service Binding RPC 暴露分离的公开和�
                         await env.ADMIN.createCollection({name: "Private", content: "{{work:" + privateWork.id + "}}", archived: false});
                         const experience = await env.ADMIN.startExperience(publicWork.id);
                         await env.ADMIN.recordProgress(experience.id, 8.5);
+                        const homeView = await env.ADMIN.getHomeView();
+                        const detailView = await env.ADMIN.getWorkView(publicWork.id);
+                        const libraryView = await env.ADMIN.getLibraryView();
+                        const summaries = await env.ADMIN.listCollectionSummaries();
+                        const collectionView = await env.ADMIN.getCollectionView(summaries[0].id);
                         const first = await env.ADMIN.backupNow();
                         const plan = {
                             formatVersion: 1, baseCommit: first.commit, description: "Correct collected title",
@@ -37,14 +42,15 @@ test("构建产物通过真正的 Service Binding RPC 暴露分离的公开和�
                         const result = await env.ADMIN.confirmPlan(plan, review.confirmation);
                         const hiddenMethods = await Promise.allSettled([
                             env.PUBLIC.listWorks(), env.PUBLIC.listCollections(), env.PUBLIC.backupNow(), env.PUBLIC.getOverview(),
-                            env.PUBLIC.confirmPlan({}, ""), env.DEFAULT.listWorks(),
+                            env.PUBLIC.confirmPlan({}, ""), env.DEFAULT.listWorks(), env.PUBLIC.getHomeView(), env.PUBLIC.getWorkView(publicWork.id),
                         ]);
                         return Response.json({
                             catalog: await env.PUBLIC.getCatalog(),
                             home: await env.ADMIN.getHome(),
                             privateCollections: await env.ADMIN.listCollections(),
                             denied: hiddenMethods.map(item => item.status),
-                            publicWork, review: review.status, result: result.status,
+                            publicWork, privateWork, homeView, detailView, libraryView, summaries, collectionView,
+                            review: review.status, result: result.status,
                         });
                     }};
                 `,
@@ -77,11 +83,27 @@ test("构建产物通过真正的 Service Binding RPC 暴露分离的公开和�
     const response = await mf.dispatchFetch("http://localhost");
     const text = await response.text();
     assert.equal(response.status, 200, text);
-    const { catalog, home, privateCollections, denied, publicWork, review, result } = JSON.parse(text);
+    const { catalog, home, privateCollections, denied, publicWork, privateWork, homeView, detailView, libraryView, summaries, collectionView, review, result } = JSON.parse(text);
     assert.equal(review, "review");
     assert.equal(result, "applied");
     assert.equal(github.commits, 2);
-    assert.deepEqual(denied, Array(6).fill("rejected"));
+    assert.deepEqual(denied, Array(8).fill("rejected"));
+    for (const view of [homeView, detailView]) {
+        assert.deepEqual(view.works.map((w: {id: string}) => w.id), [publicWork.id]);
+        assert.equal(view.experiences.length, 1);
+        assert.equal(view.progressRecords.length, 1);
+        assert.equal(view.progressRecords[0].progress, 8.5);
+        assert.deepEqual(view.home.workIds, [publicWork.id]);
+        assert.deepEqual(view.collections, []);
+    }
+    assert.equal(libraryView.works.length, 2);
+    assert.equal(libraryView.experiences.length, 1);
+    assert.deepEqual(libraryView.progressRecords, []);
+    assert.equal(summaries.length, 1);
+    assert.equal("content" in summaries[0], false);
+    assert.equal(collectionView.collections.length, 1);
+    assert.match(collectionView.collections[0].content, new RegExp(privateWork.id));
+    assert.deepEqual(collectionView.progressRecords, []);
     assert.deepEqual(home.workIds, [publicWork.id]);
     assert.equal(privateCollections.length, 1);
     assert.deepEqual(catalog, {
