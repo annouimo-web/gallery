@@ -1,0 +1,23 @@
+{
+  "run": {
+    "method": "graphql-fresh",
+    "scenario": "small",
+    "count": 1,
+    "startedAt": "2026-12-08T14:12:34.552Z",
+    "prepare": null
+  },
+  "results": [
+    {
+      "ok": false,
+      "error": "Invalid redirect value. Use \"follow\" or \"manual\". To use \"error\", enable the fetch_redirect_error compatibility flag.",
+      "githubStatus": null,
+      "retryAfter": null,
+      "readMs": 0,
+      "writeMs": 0,
+      "operationId": "4139c9ad-0744-4232-bbb2-1a8150748ce4",
+      "totalMs": 0,
+      "httpStatus": 502,
+      "browserMs": 411
+    }
+  ]
+}

@@ -1,33 +1,6 @@
-# dependencies
 node_modules/
-.bun-cache/
+.mf/
 
-# local scratch
-.tmp/
-*.local
-
-# build output
-dist/
 .wrangler/
-*.tsbuildinfo
-
-# local environment
-.dev.vars
-.env
-.env.*
-!.env.example
-
-# OS / editor
-.DS_Store
-.idea/
-.vscode/
-*.log
-
-# reference material — kept locally, intentionally not versioned
-archive/
-reference/
-
-# test output
-coverage/
-
-/.shared-design/
+.dev.vars*
+.env*
