@@ -44,4 +44,5 @@ export interface Collection {
     id: string;
     name: string;
     workIds: string[];
+    archived: boolean; // 归档只改变清单的展示位置，可恢复。
 }
