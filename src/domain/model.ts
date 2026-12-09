@@ -7,11 +7,13 @@ export interface WorkType {
     name: string;
 }
 
-/** 作品是被收录的对象，不因尚未阅读而具有“想读”状态。 */
+/** 作品表示内容本身，而不是某个译本、排版或载体；收录不表示阅读承诺。 */
 export interface Work {
     id: string;
     title: string;
     typeId: string;
+    creator: string | null; // 作者、导演等创作者，用普通文本表达。
+    releaseYear: number | null; // 原著首次出版或作品首次发行的年份。
 }
 
 /** 一段经历的进度计量方式，例如 20 章、86 节、24 集或 100 %。 */
