@@ -4,7 +4,7 @@ Annouimo 陈列室的独立业务后端。公开展示与私人管理前端归 [
 
 ## 当前主线
 
-重新研究数据模型和核心业务规则，以 D1 为唯一权威数据源，使用 GitHub 保存完整业务数据的 JSON 快照。Gallery Worker 统一直接备份，日常读写与备份分离。AI 集中维护采用受限脚本，由人提交和确认，执行前自动备份。已开始以核心业务代码记录共识；当前继续研究经历结束事实、进度及日期表达。尚未建设正式后端、接口或迁移程序，导入导出及脚本机制待定。
+重新研究数据模型和核心业务规则，以 D1 为唯一权威数据源，使用 GitHub 保存完整业务数据的 JSON 快照。Gallery Worker 统一直接备份，日常读写与备份分离。AI 集中维护采用受限脚本，由人提交和确认，执行前自动备份。已开始以核心业务代码记录共识；已确定经历独立计量的数值进度模型；当前继续研究经历结束事实、日期表达及必要元数据。尚未建设正式后端、接口或迁移程序，导入导出及脚本机制待定。
 
 - [核心业务模型](src/domain/model.ts) · [状态推导](src/domain/state.ts) · [业务设计](docs/design.md)
 - [组织级架构](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md) · [协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)
