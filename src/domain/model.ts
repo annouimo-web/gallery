@@ -39,10 +39,15 @@ export interface ProgressRecord {
     progress: number; // 可为小数；单位和总量来自所属经历，不逐条复制。
 }
 
-/** 私人清单独立组织作品；同一作品可加入多个清单，不改变经历或公开范围。 */
+/** 管理端唯一首页，由人维护有序作品引用；不改变作品经历。 */
+export interface Home {
+    workIds: string[];
+}
+
+/** 私人清单以 Markdown 表达结构，用 {{work:ID}} 引用真实作品。 */
 export interface Collection {
     id: string;
     name: string;
-    workIds: string[];
+    content: string; // Markdown 正文是引用与组织结构的唯一来源。
     archived: boolean; // 归档只改变清单的展示位置，可恢复。
 }
