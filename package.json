@@ -5,7 +5,7 @@
   "scripts": {
     "test": "npm run build && node --test src/domain/*.test.ts src/storage/agents/*.test.ts src/integration/*.test.ts",
     "test:domain": "node --test src/domain/*.test.ts",
-    "types": "wrangler types .wrangler/worker-configuration.d.ts",
+    "types": "node -e \"require('node:fs').mkdirSync('.wrangler', { recursive: true })\" && wrangler types .wrangler/worker-configuration.d.ts",
     "check": "npm run types && tsc --noEmit",
     "build": "wrangler deploy --dry-run --outdir .wrangler/build",
     "restore:local": "node scripts/restore-local.ts"
