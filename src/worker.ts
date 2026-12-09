@@ -4,6 +4,7 @@ import { GitHubBackup } from "./backup/agents/github.ts";
 import type { Collection, Home, Work, WorkType } from "./domain/model.ts";
 import { createMaintenance } from "./maintenance/index.ts";
 import type { ChangePlan } from "./maintenance/model.ts";
+import { D1Storage } from "./storage/agents/d1.ts";
 import { createGalleryStorage } from "./storage/index.ts";
 
 interface GalleryEnv {
@@ -25,6 +26,7 @@ export class GalleryPublic extends WorkerEntrypoint<GalleryEnv> {
 
 /** Bind from the authenticated Website Admin Worker only. */
 export class GalleryAdmin extends WorkerEntrypoint<GalleryEnv> {
+    async getOverview() { return (await new D1Storage(this.env.DB).readSnapshot()).snapshot; }
     listWorkTypes() { return createGalleryStorage(this.env.DB).listWorkTypes(); }
     listWorks() { return createGalleryStorage(this.env.DB).listWorks(); }
     getWork(id: string) { return createGalleryStorage(this.env.DB).getWork(id); }
@@ -45,12 +47,15 @@ export class GalleryAdmin extends WorkerEntrypoint<GalleryEnv> {
     removeHome(workId: string) { return createGalleryStorage(this.env.DB).removeHome(workId); }
     reorderHome(expected: Home, next: Home) { return createGalleryStorage(this.env.DB).reorderHome(expected, next); }
 
-    backupNow() { return backup(this.env).sync(); }
+    async backupNow() {
+        return { ...await backup(this.env).sync(), backupRepository: this.env.BACKUP_REPOSITORY };
+    }
     previewPlan(plan: ChangePlan) {
         return createMaintenance(this.env.DB, backup(this.env), this.env.REVIEW_SECRET).preview(plan);
     }
-    confirmPlan(plan: ChangePlan, confirmation: string) {
-        return createMaintenance(this.env.DB, backup(this.env), this.env.REVIEW_SECRET).confirm(plan, confirmation);
+    async confirmPlan(plan: ChangePlan, confirmation: string) {
+        const result = await createMaintenance(this.env.DB, backup(this.env), this.env.REVIEW_SECRET).confirm(plan, confirmation);
+        return { ...result, backupRepository: this.env.BACKUP_REPOSITORY };
     }
 }
 

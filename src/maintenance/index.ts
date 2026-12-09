@@ -1,4 +1,6 @@
 import { BackupBaseError, BackupRevisionChanged, encodeSnapshot, type Backup, type BackupReceipt } from "../backup/index.ts";
+import { workReferences } from "../domain/agents/validation.ts";
+import type { Snapshot } from "../backup/model.ts";
 import { D1Storage, type Database } from "../storage/agents/d1.ts";
 import { comparePlan, parsePlan, PlanConflict, stable, type Difference } from "./agents/compare.ts";
 import { applyDifference, verifyWrite } from "../storage/agents/snapshot-write.ts";
@@ -8,7 +10,28 @@ type Failure = {
     message: string;
     conflicts?: string[];
 };
-export type PreviewResult = Failure | { status: "review"; difference: Difference; confirmation: string };
+function reviewNames(snapshot: Snapshot, difference: Difference, side: "before" | "after") {
+    const typeIds = new Set<string>();
+    const workIds = new Set(difference.home?.[side] ?? []);
+    const experienceIds = new Set<string>();
+    for (const delta of difference.entities) {
+        const entity = delta[side];
+        if (!entity) continue;
+        if ("typeId" in entity) typeIds.add(entity.typeId);
+        if ("workId" in entity) workIds.add(entity.workId);
+        if ("experienceId" in entity) experienceIds.add(entity.experienceId);
+        if ("content" in entity) for (const id of workReferences(entity.content)) workIds.add(id);
+    }
+    const experiences = snapshot.experiences.filter(e => experienceIds.has(e.id));
+    for (const e of experiences) workIds.add(e.workId);
+    return {
+        workTypes: snapshot.workTypes.filter(t => typeIds.has(t.id)).map(({ id, name }) => ({ id, name })),
+        works: snapshot.works.filter(w => workIds.has(w.id)).map(({ id, title }) => ({ id, title })),
+        experiences: experiences.map(({ id, workId, startedAt }) => ({ id, workId, startedAt })),
+    };
+}
+type ReviewNames = ReturnType<typeof reviewNames>;
+export type PreviewResult = Failure | { status: "review"; difference: Difference; confirmation: string; before: ReviewNames; after: ReviewNames };
 export type ConfirmationResult = Failure |
     { status: "unchanged" } |
     { status: "applied"; before: BackupReceipt; after: BackupReceipt } |
@@ -43,10 +66,12 @@ export function createMaintenance(db: Database, backup: Backup, secret: string) 
     return {
         async preview(input: unknown): Promise<PreviewResult> {
             try {
-                const { reviewed } = await prepare(input);
+                const { reviewed, current, candidate } = await prepare(input);
                 const signature = await crypto.subtle.sign("HMAC", await key(), encoder.encode(stable(reviewed)));
                 const confirmation = btoa(String.fromCharCode(...new Uint8Array(signature)));
-                return { status: "review", difference: reviewed.difference, confirmation };
+                return { status: "review", difference: reviewed.difference, confirmation,
+                    before: reviewNames(current.snapshot, reviewed.difference, "before"),
+                    after: reviewNames(candidate, reviewed.difference, "after") };
             } catch (error) {
                 return failure(error);
             }

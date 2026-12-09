@@ -36,7 +36,7 @@ test("构建产物通过真正的 Service Binding RPC 暴露分离的公开和�
                         const review = await env.ADMIN.previewPlan(plan);
                         const result = await env.ADMIN.confirmPlan(plan, review.confirmation);
                         const hiddenMethods = await Promise.allSettled([
-                            env.PUBLIC.listWorks(), env.PUBLIC.listCollections(), env.PUBLIC.backupNow(),
+                            env.PUBLIC.listWorks(), env.PUBLIC.listCollections(), env.PUBLIC.backupNow(), env.PUBLIC.getOverview(),
                             env.PUBLIC.confirmPlan({}, ""), env.DEFAULT.listWorks(),
                         ]);
                         return Response.json({
@@ -81,7 +81,7 @@ test("构建产物通过真正的 Service Binding RPC 暴露分离的公开和�
     assert.equal(review, "review");
     assert.equal(result, "applied");
     assert.equal(github.commits, 2);
-    assert.deepEqual(denied, Array(5).fill("rejected"));
+    assert.deepEqual(denied, Array(6).fill("rejected"));
     assert.deepEqual(home.workIds, [publicWork.id]);
     assert.equal(privateCollections.length, 1);
     assert.deepEqual(catalog, {

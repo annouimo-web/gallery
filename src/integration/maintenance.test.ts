@@ -140,6 +140,8 @@ test("字段三方合并保留无关修改，明确 null 与省略，嵌套须�
     const preview = review(await maintenance.preview(input));
     assert.equal((preview.difference.entities[0].after as Snapshot["works"][0]).title, "当前标题");
     assert.deepEqual(preview.difference.home, { before: ["b", "a"], after: ["a", "b"] });
+    assert.deepEqual(preview.before.works.map(w => w.id).sort(), ["a", "b"]);
+    assert.deepEqual(preview.after.workTypes, [{ id: "book", name: "图书" }]);
     assert.deepEqual(preview.difference.reinterpretedProgress.map(item => item.id).sort(), ["old-record", "record"]);
     assert.equal((await maintenance.preview(plan({ works: { update: [{ id: "a", title: "另一标题" }] } }))).status, "conflict");
     assert.equal((await maintenance.preview(plan({ works: { update: [{ id: "a", progressScale: { unit: "集" } as never }] } }))).status, "invalid-plan");

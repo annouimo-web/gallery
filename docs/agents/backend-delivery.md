@@ -28,7 +28,7 @@ npm run restore:local -- /path/to/checked-out-snapshot /path/to/new-local-d1
 
 经 Access 验证身份与授权的 Admin Worker 配置 `{ "binding": "GALLERY_ADMIN", "service": "gallery", "entrypoint": "GalleryAdmin" }`。方法签名见 [worker.ts](../../src/worker.ts)。日常读写按方法返回业务对象或抛出错误，`getWork` 找不到时返回 `null`，`recordProgress` 在进度相同时返回 `null`。维护录入和快照只走管理绑定。
 
-管理端调用 `previewPlan(plan)`，展示 `difference.entities` 的实际对象前后值、`difference.home` 的顺序变化，以及 `reinterpretedProgress` 里数值相同但因单位或经历转移而改变含义的历史进度。用户确认后，原样调用 `confirmPlan(plan, confirmation)`。签名绑定方案、实际差异、当前快照和数据库修订号。
+管理端以 `getOverview()` 一致读取管理页面所需的六类业务事实。备份与确认 RPC 的 `backupRepository` 来自 Gallery 当前环境配置。管理端调用 `previewPlan(plan)`，展示 `difference.entities` 的实际对象前后值、`difference.home` 的顺序变化，以及 `reinterpretedProgress` 里数值相同但因单位或经历转移而改变含义的历史进度。响应的 `before` 和 `after` 仅提供差异中相关对象的名称与经历标识。用户确认后，原样调用 `confirmPlan(plan, confirmation)`。签名绑定方案、实际差异、当前快照和数据库修订号。
 
 | 确认结果 | 管理端处理 |
 | --- | --- |
