@@ -1,6 +1,6 @@
 # AI 协作
 
-主动读取并遵循组织级[协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)及[架构总纲](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md)。业务规则、备份及维护契约见 [业务设计](docs/design.md)、[修改方案](src/maintenance/model.ts) 和 [正式上线交接](docs/agents/production-handoff.md)。
+主动读取并遵循组织级[协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)及[架构总纲](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md)。业务规则见 [业务设计](docs/design.md)；集中式数据维护直接阅读 [陈列室维护约定](docs/maintenance.md)，无需先查阅历史材料。上线验收见 [正式上线交接](docs/agents/production-handoff.md)。
 
 - 本工程负责陈列室业务后端，通过 Service Bindings 提供分离的公开读取与私人管理入口，不维护前端，不提供公网入口。D1 是唯一权威数据源；GitHub 私有备份仅是快照，非实时。凭证仅保存在服务端，须确认备份仓库私有及最小授权；预览不得读取或写入生产私人数据。
 - 日常编辑由人通过管理端完成；低频复杂维护交给 AI，不为此预建专用界面、API 或 MCP。AI 经授权读取固定提交的备份并生成声明式 JSON 修改方案，由人提交、预览实际差异并确认。不直接操作生产 D1、不获取管理凭证、不执行任意维护代码，不虚构作品信息或历史数据。

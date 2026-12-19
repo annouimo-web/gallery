@@ -6,6 +6,7 @@ Annouimo 陈列室的独立业务后端。公开展示与私人管理前端归 [
 
 陈列室已于 2026-12-09 正式上线，转入日常使用与按需维护。公开目录位于 [主站](https://www.annouimo.com/gallery/)，私人管理位于 [管理端](https://admin.annouimo.com/gallery/)。`annouimo-gallery` 通过分离的 Service Bindings 提供公开读取与私人管理；`gallery-db` 是唯一权威数据源，私有 `gallery-storage` 保存完整业务快照。历史迁移、正式 JSON 修改方案及真实 GitHub 备份均已验收。
 
+- [陈列室维护约定](docs/maintenance.md)（AI 集中维护入口）
 - [正式上线与维护交接](docs/agents/production-handoff.md)
 
 - [历史迁移程序与隔离验收](docs/agents/historical-migration-delivery.md)
